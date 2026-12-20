@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Scan History · SmartResume{% endblock %}
+
+{% block content %}
+<div class="py-5">
+  <!-- Header -->
+  <header class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 pb-4 mb-4" style="border-bottom: 1px solid var(--sr-border);">
+    <div>
+      <div class="eyebrow mb-2">
+        <span>Workspace Archive</span>
+        {% if scans %}<span>·</span><span>{{ scans|length }} record{{ 's' if scans|length != 1 else '' }}</span>{% endif %}
+      </div>
+      <h1 class="mb-1" style="font-size: clamp(1.85rem, 3.2vw, 2.35rem);">Scan history</h1>
+      <p class="small text-secondary-ink mb-0">
+        Revisit previous resume analysis reports, role matches, skill-gap diagnostics, and learning roadmaps.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if scans %}
+        <div class="position-relative">
+          <label for="history-search" class="visually-hidden">Filter scan history</label>
+          <input type="search" id="history-search" class="sr-input" placeholder="Search candidate or role…" style="min-width: 220px;">
+        </div>
+      {% endif %}
+      <a class="sr-btn sr-btn-primary" href="{{ url_for('main.upload') }}">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New analysis
+      </a>
+    </div>
+  </header>
+
+  {% if scans %}
+    <div class="sr-surface overflow-hidden">
+      <div class="sr-table-wrap">
+        <table class="sr-table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Document</th>
+              <th>Score</th>
+              <th>Grade</th>
+              <th>Primary Role</th>
+              <th>Analyzed</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in scans %}
+              {% set band = 'positive' if s.resume_score >= 80 else ('accent' if s.resume_score >= 60 else ('warning' if s.resume_score >= 40 else 'danger')) %}
+              <tr data-history-row data-search-text="{{ (s.candidate_name or '') ~ ' ' ~ (s.filename or '') ~ ' ' ~ (s.ml_predicted_role or '') }}">
+                <td class="fw-medium">{{ s.candidate_name or 'Candidate' }}</td>
+                <td class="text-secondary-ink small">{{ s.filename }}</td>
+                <td class="tabular-nums fw-semibold">
+                  {{ s.resume_score }}<span class="text-muted-ink fw-normal">/100</span>
+                </td>
+                <td>
+                  <span class="sr-tag sr-tag-{{ band }}">{{ s.score_grade or '—' }}</span>
+                </td>
+                <td>
+                  {% if s.ml_predicted_role %}
+                    <span class="small fw-medium">{{ s.ml_predicted_role }}</span>
+                  {% else %}
+                    <span class="text-muted-ink small">—</span>
+                  {% endif %}
+                </td>
+                <td class="font-mono-label text-muted-ink text-nowrap">{{ s.created_at }}</td>
+                <td>
+                  <div class="d-flex justify-content-end align-items-center gap-1">
+                    <a class="sr-btn sr-btn-secondary sr-btn-sm" href="{{ url_for('main.dashboard', scan_id=s.id) }}">
+                      Open
+                    </a>
+                    <form method="POST" action="{{ url_for('main.delete_scan', scan_id=s.id) }}" data-confirm-delete class="d-inline">
+                      <button class="sr-btn sr-btn-danger-ghost sr-btn-sm" type="submit" title="Delete scan record" aria-label="Delete scan for {{ s.candidate_name or s.filename }}">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div id="history-no-results" class="p-4 text-center small text-muted-ink d-none">
+        No scan records match your search.
+      </div>
+    </div>
+  {% else %}
+    <div class="sr-surface p-5 text-center">
+      <div class="sr-upload-icon mx-auto mb-3" aria-hidden="true">
+        <i class="bi bi-folder2"></i>
+      </div>
+      <h2 class="h5 fw-semibold mb-2">No scans recorded yet</h2>
+      <p class="small text-secondary-ink mb-4" style="max-width: 40ch; margin-left: auto; margin-right: auto;">
+        Upload your first PDF or TXT resume to generate an analysis report and build your scan history.
+      </p>
+      <a class="sr-btn sr-btn-primary" href="{{ url_for('main.upload') }}">
+        Analyze Resume <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

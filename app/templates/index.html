@@ -1,63 +1,188 @@
 {% extends "base.html" %}
-
-{% block title %}SmartResume AI — AI-Powered Resume Analyzer & Job Recommendation System{% endblock %}
+{% block title %}SmartResume — AI-Powered Resume Analysis &amp; Career Intelligence{% endblock %}
 
 {% block content %}
-<div class="row align-items-center py-5">
+<!-- Hero Section -->
+<section class="sr-hero">
+  <div class="row align-items-center g-5">
     <div class="col-lg-7">
-        <div
-            class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold mb-3">
-            <i class="bi bi-stars"></i> BCAAI Semester V Minor Project
-        </div>
-        <h1 class="display-4 fw-bold text-dark mb-3">
-            AI-Powered Resume Analysis & Job Recommendations
-        </h1>
-        <p class="lead text-secondary mb-4">
-            Upload your resume to extract key skills using NLP, calculate an explainable 100-point resume quality score,
-            discover Top-5 matched job roles using TF-IDF and Machine Learning, and get a tailored step-by-step learning
-            roadmap.
-        </p>
-        <div class="d-flex flex-wrap gap-3">
-            <a href="{{ url_for('main.upload') }}" class="btn btn-primary btn-lg px-4 shadow-sm">
-                <i class="bi bi-cloud-arrow-up-fill me-2"></i> Upload & Analyze Resume
-            </a>
-            <a href="{{ url_for('main.history') }}" class="btn btn-outline-secondary btn-lg px-4">
-                <i class="bi bi-clock-history me-2"></i> View Scan History
-            </a>
-        </div>
+      <div class="eyebrow eyebrow-accent mb-3">
+        <span>Career Intelligence Platform</span>
+      </div>
+      <h1 class="sr-hero-title mb-4">Understand your resume. Map your next role.</h1>
+      <p class="sr-hero-sub mb-4">
+        SmartResume parses your resume, calculates a transparent 100-point quality score across five pillars, matches you with relevant job roles, isolates missing skills, and builds a phased learning roadmap.
+      </p>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <a class="sr-btn sr-btn-primary sr-btn-lg" href="{{ url_for('main.upload') }}">
+          Analyze Resume <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+        <a class="sr-btn sr-btn-secondary sr-btn-lg" href="{{ url_for('main.history') }}">
+          Scan History
+        </a>
+      </div>
     </div>
-    <div class="col-lg-5 text-center mt-5 mt-lg-0">
-        <div class="card border-0 shadow-lg rounded-4 p-4 bg-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-around text-center mb-4">
-                    <div>
-                        <h2 class="fw-bold text-primary mb-0">{{ total_roles }}</h2>
-                        <small class="text-muted fw-semibold">Job Profiles</small>
-                    </div>
-                    <div class="vr"></div>
-                    <div>
-                        <h2 class="fw-bold text-success mb-0">{{ total_skills }}+</h2>
-                        <small class="text-muted fw-semibold">Taxonomy Skills</small>
-                    </div>
-                    <div class="vr"></div>
-                    <div>
-                        <h2 class="fw-bold text-info mb-0">5</h2>
-                        <small class="text-muted fw-semibold">ML Classifiers</small>
-                    </div>
-                </div>
-                <div class="p-3 bg-light rounded-3 text-start border">
-                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-cpu text-primary me-2"></i> AI & NLP Pipeline
-                        Architecture</h6>
-                    <ul class="list-unstyled small text-secondary mb-0">
-                        <li><i class="bi bi-check2 text-success me-1"></i> PDF/TXT Layout Text Extraction</li>
-                        <li><i class="bi bi-check2 text-success me-1"></i> NLTK Tokenization & Lemmatization</li>
-                        <li><i class="bi bi-check2 text-success me-1"></i> Transparent 5-Pillar Resume Scoring</li>
-                        <li><i class="bi bi-check2 text-success me-1"></i> TF-IDF & Supervised ML Matching</li>
-                        <li><i class="bi bi-check2 text-success me-1"></i> Skill-Gap & Custom Capstone Roadmap</li>
-                    </ul>
-                </div>
+
+    <div class="col-lg-5">
+      <div class="sr-preview-sheet" aria-label="SmartResume 100-point scoring framework preview">
+        <div class="sr-preview-topbar">
+          <span>EVALUATION RUBRIC</span>
+          <span>100 PTS</span>
+        </div>
+        <div class="sr-preview-body">
+          <div class="d-flex align-items-baseline justify-content-between mb-3 pb-3" style="border-bottom: 1px solid var(--sr-border);">
+            <div>
+              <div class="font-mono-label text-muted-ink text-uppercase">Explainable Score</div>
+              <div class="fw-semibold mt-1" style="font-size: 1.05rem;">Five-pillar resume audit</div>
             </div>
+            <div class="tabular-nums fw-semibold" style="font-size: 1.65rem; letter-spacing: -0.03em; color: var(--sr-accent);">100</div>
+          </div>
+
+          <div class="sr-preview-row">
+            <span class="text-secondary-ink">Skills &amp; diversity</span>
+            <span class="font-mono-label tabular-nums fw-semibold">30 pts</span>
+          </div>
+          <div class="sr-preview-row">
+            <span class="text-secondary-ink">Educational qualifications</span>
+            <span class="font-mono-label tabular-nums fw-semibold">20 pts</span>
+          </div>
+          <div class="sr-preview-row">
+            <span class="text-secondary-ink">Professional experience</span>
+            <span class="font-mono-label tabular-nums fw-semibold">20 pts</span>
+          </div>
+          <div class="sr-preview-row">
+            <span class="text-secondary-ink">Projects &amp; action verbs</span>
+            <span class="font-mono-label tabular-nums fw-semibold">15 pts</span>
+          </div>
+          <div class="sr-preview-row">
+            <span class="text-secondary-ink">Completeness &amp; links</span>
+            <span class="font-mono-label tabular-nums fw-semibold">15 pts</span>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between mt-3 pt-3" style="border-top: 1px solid var(--sr-border);">
+            <span class="font-mono-label text-muted-ink">PIPELINE</span>
+            <span class="small fw-medium" style="color: var(--sr-ink);">NLP &rarr; Score &rarr; ML &rarr; Roadmap</span>
+          </div>
         </div>
+      </div>
     </div>
-</div>
+  </div>
+</section>
+
+<!-- Live Platform Metrics Strip -->
+<section class="sr-metric-strip" aria-label="Platform capabilities">
+  <div class="sr-metric-cell ps-md-0">
+    <div class="sr-metric-value">{{ total_roles }}</div>
+    <div class="small text-secondary-ink mt-1">Target job profiles in matching taxonomy</div>
+  </div>
+  <div class="sr-metric-cell">
+    <div class="sr-metric-value">{{ total_skills }}+</div>
+    <div class="small text-secondary-ink mt-1">Recognized technical &amp; domain skills</div>
+  </div>
+  <div class="sr-metric-cell pe-md-0">
+    <div class="sr-metric-value">5 pillars</div>
+    <div class="small text-secondary-ink mt-1">Transparent, explainable scoring criteria</div>
+  </div>
+</section>
+
+<!-- Editorial Workflow Overview -->
+<section class="sr-section">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
+    <div>
+      <div class="eyebrow mb-2">How it works</div>
+      <h2 class="mb-0" style="font-size: 1.5rem;">From document upload to structured career plan</h2>
+    </div>
+    <p class="small text-muted-ink mb-0" style="max-width: 34ch;">
+      Every insight is derived directly from your uploaded resume using NLP extraction and supervised ML.
+    </p>
+  </div>
+
+  <div class="sr-workflow-grid">
+    <div class="sr-workflow-step">
+      <div class="font-mono-label text-muted-ink mb-2">01</div>
+      <h3 class="h6 fw-semibold mb-2">Resume Analysis</h3>
+      <p class="small text-secondary-ink mb-0">
+        Extract contact details, education, experience, and categorized skills from PDF or TXT resumes with a clear 100-point breakdown.
+      </p>
+    </div>
+
+    <div class="sr-workflow-step">
+      <div class="font-mono-label text-muted-ink mb-2">02</div>
+      <h3 class="h6 fw-semibold mb-2">Job Matching</h3>
+      <p class="small text-secondary-ink mb-0">
+        Rank your strongest-fit roles by combining direct skill overlap, TF-IDF contextual similarity, and supervised ML classification.
+      </p>
+    </div>
+
+    <div class="sr-workflow-step">
+      <div class="font-mono-label text-muted-ink mb-2">03</div>
+      <h3 class="h6 fw-semibold mb-2">Skill Gap Diagnostics</h3>
+      <p class="small text-secondary-ink mb-0">
+        Compare your current profile against mandatory and preferred skills for any target role to see exact strengths and gaps.
+      </p>
+    </div>
+
+    <div class="sr-workflow-step">
+      <div class="font-mono-label text-muted-ink mb-2">04</div>
+      <h3 class="h6 fw-semibold mb-2">Learning Roadmap</h3>
+      <p class="small text-secondary-ink mb-0">
+        Follow a phased sequence covering fundamentals, industry tooling, and a capstone portfolio project tailored to your gaps.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Analyses (Shown only when real database records exist) -->
+{% if recent_scans %}
+<section class="sr-section sr-section-border">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+      <div class="eyebrow mb-2">Recent Activity</div>
+      <h2 class="mb-0" style="font-size: 1.4rem;">Latest resume scans</h2>
+    </div>
+    <a class="sr-btn sr-btn-secondary sr-btn-sm" href="{{ url_for('main.history') }}">
+      View all history
+    </a>
+  </div>
+
+  <div class="sr-surface overflow-hidden">
+    <div class="sr-table-wrap">
+      <table class="sr-table">
+        <thead>
+          <tr>
+            <th>Candidate</th>
+            <th>Document</th>
+            <th>Primary Role</th>
+            <th>Score</th>
+            <th class="text-end">Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_scans %}
+          <tr>
+            <td class="fw-medium">{{ s.candidate_name or 'Candidate' }}</td>
+            <td class="text-secondary-ink small">{{ s.filename }}</td>
+            <td>
+              {% if s.ml_predicted_role %}
+                <span class="sr-tag">{{ s.ml_predicted_role }}</span>
+              {% else %}
+                <span class="text-muted-ink">—</span>
+              {% endif %}
+            </td>
+            <td class="tabular-nums fw-semibold">
+              {{ s.resume_score }}<span class="text-muted-ink fw-normal">/100</span>
+            </td>
+            <td class="text-end">
+              <a class="sr-btn sr-btn-ghost sr-btn-sm" href="{{ url_for('main.dashboard', scan_id=s.id) }}">
+                Open report <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

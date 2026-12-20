@@ -1,202 +1,284 @@
 {% extends "base.html" %}
-
-{% block title %}Resume Analysis Dashboard — SmartResume AI{% endblock %}
+{% block title %}{{ scan.candidate_name or 'Candidate' }} · Analysis Report · SmartResume{% endblock %}
 
 {% block content %}
-<div class="row g-4 mb-4">
-    <!-- Header Banner -->
-    <div class="col-12">
-        <div class="card border-0 shadow-sm bg-white p-4 rounded-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-                <div>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill fw-semibold mb-2">
-                        <i class="bi bi-person-check-fill me-1"></i> Candidate Profile Analysis
-                    </span>
-                    <h2 class="fw-bold text-dark mb-1" id="candidate-name">{{ scan.candidate_name or "Candidate" }}</h2>
-                    <p class="text-muted small mb-0">
-                        <i class="bi bi-file-earmark-text me-1"></i> File: <strong>{{ scan.filename }}</strong> | 
-                        <i class="bi bi-envelope ms-2 me-1"></i> {{ scan.email or "Email Not Detected" }} | 
-                        <i class="bi bi-telephone ms-2 me-1"></i> {{ scan.phone or "Phone Not Detected" }}
-                    </p>
-                </div>
-                <div class="d-flex gap-2">
-                    <a href="{{ url_for('main.recommendations', scan_id=scan.id) }}" class="btn btn-primary px-4 fw-bold shadow-sm" id="btn-view-recs">
-                        <i class="bi bi-briefcase-fill me-2"></i> View Job Recommendations
-                    </a>
-                </div>
-            </div>
+{% set top_role_id = scan.top_recommendations[0].role_id if scan.top_recommendations else None %}
+{% set score_band = 'positive' if scan.resume_score >= 80 else ('accent' if scan.resume_score >= 60 else ('warning' if scan.resume_score >= 40 else 'danger')) %}
+
+<!-- Analysis Stage Navigation -->
+<nav class="sr-stage-bar" aria-label="Analysis workflow stages">
+  <a class="sr-stage-item active" href="{{ url_for('main.dashboard', scan_id=scan.id) }}" aria-current="step">
+    <span class="sr-stage-num">01</span> Analysis Report
+  </a>
+  <span class="sr-stage-sep" aria-hidden="true">/</span>
+  <a class="sr-stage-item" href="{{ url_for('main.recommendations', scan_id=scan.id) }}">
+    <span class="sr-stage-num">02</span> Job Recommendations
+  </a>
+  {% if top_role_id %}
+  <span class="sr-stage-sep" aria-hidden="true">/</span>
+  <a class="sr-stage-item" href="{{ url_for('main.skill_gap', scan_id=scan.id, role_identifier=top_role_id) }}">
+    <span class="sr-stage-num">03</span> Skill Gap
+  </a>
+  <span class="sr-stage-sep" aria-hidden="true">/</span>
+  <a class="sr-stage-item" href="{{ url_for('main.roadmap', scan_id=scan.id, role_identifier=top_role_id) }}">
+    <span class="sr-stage-num">04</span> Learning Roadmap
+  </a>
+  {% endif %}
+</nav>
+
+<!-- Section A: Candidate Overview Header -->
+<header class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 pb-4" style="border-bottom: 1px solid var(--sr-border);">
+  <div>
+    <div class="eyebrow mb-2">
+      <span>Report #{{ scan.id }}</span>
+      <span>·</span>
+      <span>{{ scan.filename }}</span>
+    </div>
+    <h1 class="mb-1" style="font-size: clamp(1.85rem, 3.2vw, 2.45rem);">
+      {{ scan.candidate_name or 'Candidate' }}
+    </h1>
+    <div class="small text-muted-ink">
+      Analyzed {{ scan.created_at }}
+      {% if scan.education %} · {{ scan.education|join(', ') }}{% endif %}
+      {% if scan.experience_years is not none %}
+        · {{ scan.experience_years }} yrs experience
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <a class="sr-btn sr-btn-secondary sr-btn-sm" href="{{ url_for('main.upload') }}">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> New scan
+    </a>
+    <a class="sr-btn sr-btn-primary sr-btn-sm" href="{{ url_for('main.recommendations', scan_id=scan.id) }}">
+      Job Recommendations <i class="bi bi-arrow-right" aria-hidden="true"></i>
+    </a>
+  </div>
+</header>
+
+<!-- Section B: Overall Quality Score & Primary Match Summary -->
+<section class="sr-surface p-4 p-md-5 my-4" aria-label="Overall resume quality score">
+  <div class="row align-items-center g-4">
+    <div class="col-md-auto d-flex justify-content-center">
+      <div class="sr-score-svg-wrap" role="img" aria-label="Resume quality score {{ scan.resume_score }} out of 100">
+        <svg class="sr-score-svg" viewBox="0 0 148 148">
+          <circle class="sr-score-svg-track" cx="74" cy="74" r="62"></circle>
+          <circle class="sr-score-svg-fill {{ score_band }}" cx="74" cy="74" r="62" data-score-circle data-score="{{ scan.resume_score }}"></circle>
+        </svg>
+        <div class="sr-score-svg-center">
+          <span class="sr-score-number">{{ scan.resume_score }}</span>
+          <span class="font-mono-label text-muted-ink">/ 100</span>
         </div>
+      </div>
     </div>
 
-    <!-- Left Column: Overall Resume Score & Breakdown -->
-    <div class="col-lg-5">
-        <!-- 100-Point Score Card -->
-        <div class="card border-0 shadow-sm bg-white p-4 rounded-4 mb-4 text-center">
-            <h5 class="fw-bold text-secondary mb-3">Overall Resume Quality Score</h5>
-            
-            <div class="score-circle bg-{{ scan.score_breakdown.badge_color or 'primary' }}-subtle text-{{ scan.score_breakdown.badge_color or 'primary' }} border border-{{ scan.score_breakdown.badge_color or 'primary' }}-subtle mb-3">
-                <span class="display-4 fw-bold" id="resume-score-value">{{ scan.resume_score }}</span>
-                <small class="text-muted fw-bold">/ 100 PTS</small>
-            </div>
-            
-            <h4 class="fw-bold mb-1">
-                Grade: <span class="badge bg-{{ scan.score_breakdown.badge_color or 'primary' }} px-3" id="resume-grade">{{ scan.score_grade }}</span>
-            </h4>
-            <p class="text-muted small mb-3 fw-semibold">{{ scan.score_rating }}</p>
-
-            <hr class="my-3">
-
-            <!-- ML Predicted Primary Role Preview -->
-            <div class="p-3 bg-light rounded-3 text-start border">
-                <small class="text-muted fw-bold d-block mb-1"><i class="bi bi-cpu text-primary me-1"></i> ML PRIMARY MATCH (Classifier)</small>
-                <h6 class="fw-bold text-primary mb-1">{{ scan.ml_predicted_role }}</h6>
-                <div class="progress" style="height: 6px;">
-                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ scan.ml_confidence }}%"></div>
-                </div>
-                <div class="text-end small text-muted mt-1">{{ scan.ml_confidence }}% Model Confidence</div>
-            </div>
-        </div>
-
-        <!-- 5-Pillar Score Breakdown -->
-        <div class="card border-0 shadow-sm bg-white p-4 rounded-4">
-            <h5 class="fw-bold text-dark mb-3"><i class="bi bi-bar-chart-steps text-primary me-2"></i> 5-Pillar Scoring Breakdown</h5>
-            
-            {% set b = scan.score_breakdown %}
-            {% if b %}
-            <!-- Pillar 1: Skills -->
-            <div class="mb-3">
-                <div class="d-flex justify-content-between small fw-bold mb-1">
-                    <span>1. Skills & Diversity</span>
-                    <span class="text-primary">{{ b.skills.score }} / 30 pts</span>
-                </div>
-                <div class="progress" style="height: 8px;">
-                    <div class="progress-bar bg-primary" style="width: {{ (b.skills.score / 30) * 100 }}%"></div>
-                </div>
-                <small class="text-muted">{{ b.skills.remarks }}</small>
-            </div>
-
-            <!-- Pillar 2: Education -->
-            <div class="mb-3">
-                <div class="d-flex justify-content-between small fw-bold mb-1">
-                    <span>2. Education Qualifications</span>
-                    <span class="text-success">{{ b.education.score }} / 20 pts</span>
-                </div>
-                <div class="progress" style="height: 8px;">
-                    <div class="progress-bar bg-success" style="width: {{ (b.education.score / 20) * 100 }}%"></div>
-                </div>
-                <small class="text-muted">{{ b.education.remarks }}</small>
-            </div>
-
-            <!-- Pillar 3: Experience -->
-            <div class="mb-3">
-                <div class="d-flex justify-content-between small fw-bold mb-1">
-                    <span>3. Work & Internships</span>
-                    <span class="text-info">{{ b.experience.score }} / 20 pts</span>
-                </div>
-                <div class="progress" style="height: 8px;">
-                    <div class="progress-bar bg-info" style="width: {{ (b.experience.score / 20) * 100 }}%"></div>
-                </div>
-                <small class="text-muted">{{ b.experience.remarks }}</small>
-            </div>
-
-            <!-- Pillar 4: Projects -->
-            <div class="mb-3">
-                <div class="d-flex justify-content-between small fw-bold mb-1">
-                    <span>4. Projects & Action Verbs</span>
-                    <span class="text-warning">{{ b.projects.score }} / 15 pts</span>
-                </div>
-                <div class="progress" style="height: 8px;">
-                    <div class="progress-bar bg-warning" style="width: {{ (b.projects.score / 15) * 100 }}%"></div>
-                </div>
-                <small class="text-muted">{{ b.projects.remarks }}</small>
-            </div>
-
-            <!-- Pillar 5: Completeness -->
-            <div class="mb-2">
-                <div class="d-flex justify-content-between small fw-bold mb-1">
-                    <span>5. Completeness & Links</span>
-                    <span class="text-dark">{{ b.completeness.score }} / 15 pts</span>
-                </div>
-                <div class="progress" style="height: 8px;">
-                    <div class="progress-bar bg-dark" style="width: {{ (b.completeness.score / 15) * 100 }}%"></div>
-                </div>
-                <small class="text-muted">{{ b.completeness.remarks }}</small>
-            </div>
-            {% endif %}
-        </div>
+    <div class="col-md">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="eyebrow">Overall Resume Quality</span>
+        <span class="sr-tag sr-tag-{{ score_band }}">Grade {{ scan.score_grade }}</span>
+      </div>
+      <h2 class="h4 fw-semibold mb-2">{{ scan.score_rating or 'Resume Evaluation Complete' }}</h2>
+      <p class="small text-secondary-ink mb-0" style="max-width: 56ch;">
+        Evaluated across five transparent pillars covering technical skills, education, experience, project action verbs, and profile completeness.
+      </p>
     </div>
 
-    <!-- Right Column: Extracted Entities, Skills by Domain & Suggestions -->
-    <div class="col-lg-7">
-        <!-- Extracted Skills by Domain -->
-        <div class="card border-0 shadow-sm bg-white p-4 rounded-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold text-dark mb-0">
-                    <i class="bi bi-tags-fill text-primary me-2"></i> Identified Skills ({{ scan.skills_count }})
-                </h5>
-            </div>
-            
-            {% if scan.skills_by_category %}
-                {% for category, skills in scan.skills_by_category.items() %}
-                    <div class="mb-3">
-                        <h6 class="fw-bold text-secondary small text-uppercase mb-2">{{ category }} ({{ skills|length }})</h6>
-                        <div>
-                            {% for skill in skills %}
-                                <span class="badge-skill">{{ skill }}</span>
-                            {% endfor %}
-                        </div>
-                    </div>
-                {% endfor %}
-            {% else %}
-                <p class="text-muted small mb-0">No categorized skills detected. Consider expanding your technical skills section.</p>
-            {% endif %}
+    <div class="col-lg-4 pt-3 pt-lg-0 ps-lg-4 sr-role-divider" style="border-top: 1px solid var(--sr-border);">
+      <style>
+        @media (min-width: 992px) {
+          .sr-role-divider {
+            border-top: 0 !important;
+            border-left: 1px solid var(--sr-border);
+          }
+        }
+      </style>
+      <div class="eyebrow mb-2">Primary Matched Role</div>
+      <div class="h5 fw-semibold mb-2">{{ scan.ml_predicted_role or 'Not classified' }}</div>
+      {% if scan.ml_confidence %}
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="text-muted-ink">Classifier confidence</span>
+          <span class="tabular-nums fw-semibold">{{ scan.ml_confidence }}%</span>
         </div>
-
-        <!-- Detected Education & Experience Card -->
-        <div class="card border-0 shadow-sm bg-white p-4 rounded-4 mb-4">
-            <h5 class="fw-bold text-dark mb-3"><i class="bi bi-mortarboard-fill text-success me-2"></i> Academic & Professional Details</h5>
-            <div class="row g-3">
-                <div class="col-sm-6">
-                    <div class="p-3 bg-light rounded-3 border h-100">
-                        <small class="text-muted fw-bold d-block mb-1">EDUCATION DEGREES</small>
-                        <p class="mb-0 fw-semibold text-dark">
-                            {% if scan.education %}
-                                {{ scan.education|join(', ') }}
-                            {% else %}
-                                <span class="text-muted">Not Explicitly Stated</span>
-                            {% endif %}
-                        </p>
-                    </div>
-                </div>
-                <div class="col-sm-6">
-                    <div class="p-3 bg-light rounded-3 border h-100">
-                        <small class="text-muted fw-bold d-block mb-1">TOTAL EXPERIENCE</small>
-                        <p class="mb-0 fw-semibold text-dark">
-                            {{ scan.experience_years }} Years <span class="text-muted small">({{ "Fresher" if scan.experience_years == 0 else "Experienced" }})</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
+        <div class="sr-progress-track mb-3">
+          <div class="sr-progress-fill" data-bar-width="{{ scan.ml_confidence }}"></div>
         </div>
+      {% endif %}
+      <a class="small fw-medium d-inline-flex align-items-center gap-1" href="{{ url_for('main.recommendations', scan_id=scan.id) }}">
+        Explore all matched roles <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </div>
+</section>
 
-        <!-- Actionable Improvement Suggestions -->
-        <div class="card border-0 shadow-sm bg-white p-4 rounded-4">
-            <h5 class="fw-bold text-dark mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i> Actionable Improvement Suggestions</h5>
-            <ul class="list-group list-group-flush">
-                {% if scan.suggestions %}
-                    {% for tip in scan.suggestions %}
-                        <li class="list-group-item px-0 py-2 border-0 d-flex align-items-start gap-2">
-                            <i class="bi bi-arrow-right-circle-fill text-primary mt-1"></i>
-                            <span class="text-secondary small">{{ tip }}</span>
-                        </li>
+<!-- Main Editorial Report Layout -->
+<div class="row g-5 mt-1">
+  <!-- Primary Analytical Column -->
+  <div class="col-lg-8">
+    <!-- Section C: Five-Pillar Scoring Breakdown -->
+    <section class="pb-5" style="border-bottom: 1px solid var(--sr-border);" aria-label="Five-pillar scoring breakdown">
+      <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3">
+        <div>
+          <div class="eyebrow mb-1">Scoring Breakdown</div>
+          <h2 class="h4 fw-semibold mb-0">Five-pillar evaluation</h2>
+        </div>
+        <span class="font-mono-label tabular-nums text-muted-ink">{{ scan.resume_score }} / 100 pts</span>
+      </div>
+
+      {% set pillars = [
+        ('skills', 'Technical Skills & Diversity', 30),
+        ('education', 'Educational Qualifications', 20),
+        ('experience', 'Professional Experience', 20),
+        ('projects', 'Projects & Action Verbs', 15),
+        ('completeness', 'Completeness & Links', 15)
+      ] %}
+
+      <div class="mt-3">
+        {% for key, label, maxp in pillars %}
+          {% if scan.score_breakdown and scan.score_breakdown.get(key) %}
+            {% set p = scan.score_breakdown[key] %}
+            {% set pct = (p.score / maxp * 100) | round(0) %}
+            {% set band = 'positive' if pct >= 80 else ('accent' if pct >= 60 else ('warning' if pct >= 40 else 'danger')) %}
+            {% set perf_label = 'Strong' if pct >= 80 else ('Solid' if pct >= 60 else ('Developing' if pct >= 40 else 'Needs focus')) %}
+            <div class="py-3" style="border-bottom: 1px solid var(--sr-border);">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="fw-medium">{{ label }}</span>
+                  <span class="sr-tag sr-tag-{{ band }}" style="font-size: 0.7rem; padding: 0.14rem 0.48rem;">{{ perf_label }}</span>
+                </div>
+                <span class="font-mono-label tabular-nums fw-semibold">{{ p.score }}<span class="text-muted-ink fw-normal"> / {{ maxp }}</span></span>
+              </div>
+              <div class="sr-progress-track mb-2">
+                <div class="sr-progress-fill {{ band }}" data-bar-width="{{ pct }}"></div>
+              </div>
+              <div class="small text-secondary-ink">{{ p.remarks }}</div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Section D: Identified Skills -->
+    <section class="py-5" style="border-bottom: 1px solid var(--sr-border);" aria-label="Identified skills">
+      <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3">
+        <div>
+          <div class="eyebrow mb-1">Skill Inventory</div>
+          <h2 class="h4 fw-semibold mb-0">Identified skills</h2>
+        </div>
+        <span class="font-mono-label tabular-nums text-muted-ink">{{ scan.skills_count }} total detected</span>
+      </div>
+
+      {% if scan.skills_by_category %}
+        <div>
+          {% for category, skills in scan.skills_by_category.items() %}
+            <div class="sr-skill-category">
+              <div class="row g-2 align-items-start">
+                <div class="col-sm-4">
+                  <div class="font-mono-label text-muted-ink text-uppercase pt-1">{{ category }}</div>
+                </div>
+                <div class="col-sm-8">
+                  <ul class="sr-skill-inline-list">
+                    {% for s in skills %}
+                      <li class="sr-skill-item">{{ s }}</li>
                     {% endfor %}
-                {% else %}
-                    <li class="list-group-item px-0 border-0 text-success small">
-                        <i class="bi bi-check-circle-fill me-1"></i> Your resume is well-structured and adheres to industry screening standards!
-                    </li>
-                {% endif %}
-            </ul>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
         </div>
+      {% else %}
+        <p class="small text-muted-ink mb-0">No categorized skills were detected in this resume.</p>
+      {% endif %}
+    </section>
+
+    <!-- Section E: Actionable Improvement Suggestions -->
+    <section class="pt-5" aria-label="Resume improvement suggestions">
+      <div class="eyebrow mb-1">Prioritized Feedback</div>
+      <h2 class="h4 fw-semibold mb-3">Improvement recommendations</h2>
+
+      {% if scan.suggestions %}
+        <div>
+          {% for tip in scan.suggestions %}
+            <div class="d-flex gap-3 py-3" style="border-bottom: 1px solid var(--sr-border);">
+              <span class="font-mono-label text-muted-ink flex-shrink-0 pt-1">{{ '%02d'|format(loop.index) }}</span>
+              <div class="small" style="color: var(--sr-ink); line-height: 1.55;">{{ tip }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="sr-alert sr-alert-success">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle" aria-hidden="true"></i>
+            <span>This resume satisfies all current five-pillar scoring checks.</span>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Secondary Candidate Metadata Sidebar -->
+  <aside class="col-lg-4">
+    <div class="sticky-lg-top" style="top: 84px;">
+      <!-- Contact Profile -->
+      <section class="pb-4 mb-4" style="border-bottom: 1px solid var(--sr-border);">
+        <div class="eyebrow mb-3">Candidate Details</div>
+        <dl class="mb-0 d-grid gap-3 small">
+          <div>
+            <dt class="text-muted-ink fw-normal mb-1">Email</dt>
+            <dd class="mb-0 fw-medium text-break">{{ scan.email or 'Not detected' }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted-ink fw-normal mb-1">Phone</dt>
+            <dd class="mb-0 fw-medium">{{ scan.phone or 'Not detected' }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted-ink fw-normal mb-1">LinkedIn</dt>
+            <dd class="mb-0 fw-medium text-break">{{ scan.linkedin or 'Not detected' }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted-ink fw-normal mb-1">GitHub</dt>
+            <dd class="mb-0 fw-medium text-break">{{ scan.github or 'Not detected' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Education & Experience Snapshot -->
+      <section class="pb-4 mb-4" style="border-bottom: 1px solid var(--sr-border);">
+        <div class="eyebrow mb-3">Background</div>
+        <div class="mb-3">
+          <div class="small text-muted-ink mb-1">Education</div>
+          <div class="small fw-medium">{{ scan.education|join(', ') if scan.education else 'Not detected' }}</div>
+        </div>
+        <div>
+          <div class="small text-muted-ink mb-1">Experience</div>
+          <div class="small fw-medium tabular-nums">{{ scan.experience_years }} years</div>
+          <div class="small text-muted-ink">
+            {{ 'Fresher / entry-level profile' if scan.experience_years == 0 else 'Professional experience detected' }}
+          </div>
+        </div>
+      </section>
+
+      <!-- Next Step Links -->
+      <section>
+        <div class="eyebrow mb-3">Next Steps</div>
+        <div class="d-grid gap-2">
+          <a class="sr-btn sr-btn-primary w-100 justify-content-between" href="{{ url_for('main.recommendations', scan_id=scan.id) }}">
+            <span>View Job Recommendations</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </a>
+          {% if top_role_id %}
+            <a class="sr-btn sr-btn-secondary w-100 justify-content-between" href="{{ url_for('main.skill_gap', scan_id=scan.id, role_identifier=top_role_id) }}">
+              <span>Analyze Skill Gap</span>
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+            <a class="sr-btn sr-btn-ghost w-100 justify-content-between" href="{{ url_for('main.roadmap', scan_id=scan.id, role_identifier=top_role_id) }}">
+              <span>Open Learning Roadmap</span>
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          {% endif %}
+        </div>
+      </section>
     </div>
+  </aside>
 </div>
 {% endblock %}

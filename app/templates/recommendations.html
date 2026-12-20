@@ -1,165 +1,224 @@
 {% extends "base.html" %}
-
-{% block title %}Top Job Recommendations — SmartResume AI{% endblock %}
+{% block title %}Job Recommendations · {{ scan.candidate_name or 'Candidate' }} · SmartResume{% endblock %}
 
 {% block content %}
-<div class="row g-4 mb-4">
-    <!-- Header -->
-    <div class="col-12">
-        <div class="card border-0 shadow-sm bg-white p-4 rounded-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+{% set top_role_id = recommendations[0].role_id if recommendations else None %}
+
+<!-- Analysis Stage Navigation -->
+<nav class="sr-stage-bar" aria-label="Analysis workflow stages">
+  <a class="sr-stage-item" href="{{ url_for('main.dashboard', scan_id=scan.id) }}">
+    <span class="sr-stage-num">01</span> Analysis Report
+  </a>
+  <span class="sr-stage-sep" aria-hidden="true">/</span>
+  <a class="sr-stage-item active" href="{{ url_for('main.recommendations', scan_id=scan.id) }}" aria-current="step">
+    <span class="sr-stage-num">02</span> Job Recommendations
+  </a>
+  {% if top_role_id %}
+  <span class="sr-stage-sep" aria-hidden="true">/</span>
+  <a class="sr-stage-item" href="{{ url_for('main.skill_gap', scan_id=scan.id, role_identifier=top_role_id) }}">
+    <span class="sr-stage-num">03</span> Skill Gap
+  </a>
+  <span class="sr-stage-sep" aria-hidden="true">/</span>
+  <a class="sr-stage-item" href="{{ url_for('main.roadmap', scan_id=scan.id, role_identifier=top_role_id) }}">
+    <span class="sr-stage-num">04</span> Learning Roadmap
+  </a>
+  {% endif %}
+</nav>
+
+<!-- Page Header -->
+<header class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 pb-4" style="border-bottom: 1px solid var(--sr-border);">
+  <div>
+    <div class="eyebrow mb-2">Role Matching · {{ scan.candidate_name or 'Candidate' }}</div>
+    <h1 class="mb-1" style="font-size: clamp(1.85rem, 3.2vw, 2.35rem);">Job role recommendations</h1>
+    <p class="small text-secondary-ink mb-0">
+      Ranked using a hybrid model combining direct skill overlap (65%), TF-IDF contextual similarity (35%), and supervised ML classification.
+    </p>
+  </div>
+  <a class="sr-btn sr-btn-secondary sr-btn-sm" href="{{ url_for('main.dashboard', scan_id=scan.id) }}">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i> Analysis Report
+  </a>
+</header>
+
+<!-- Supervised ML Classifier Summary -->
+{% if ml_data and ml_data.predicted_role %}
+<section class="sr-surface p-4 my-4" aria-label="ML classifier prediction">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-5">
+      <div class="eyebrow eyebrow-accent mb-2">Supervised ML Classifier</div>
+      <h2 class="h4 fw-semibold mb-2">{{ ml_data.predicted_role }}</h2>
+      <div class="small text-muted-ink">
+        Model: <span class="font-mono-label" style="color: var(--sr-ink-secondary);">{{ ml_data.model_used }}</span>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="eyebrow mb-2">Class Probability Distribution</div>
+      <div class="d-grid gap-3">
+        {% for p in ml_data.top_predictions[:3] %}
+          <div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-medium">{{ p.role_name }}</span>
+              <span class="font-mono-label tabular-nums">{{ p.confidence_percentage }}%</span>
+            </div>
+            <div class="sr-progress-track">
+              <div class="sr-progress-fill {% if loop.first %}positive{% endif %}" data-bar-width="{{ p.confidence_percentage }}"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if recommendations %}
+  <!-- Top Recommended Role (Featured) -->
+  {% set top = recommendations[0] %}
+  {% set top_band = 'positive' if top.match_percentage >= 75 else ('warning' if top.match_percentage >= 50 else 'danger') %}
+  <section class="mt-5 mb-4" aria-label="Top recommended role">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div class="eyebrow eyebrow-accent">Strongest Match · #{{ top.rank }}</div>
+      <span class="sr-tag sr-tag-{{ top_band }}">{{ top.match_level }}</span>
+    </div>
+
+    <div class="sr-role-featured">
+      <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+          <div class="font-mono-label text-muted-ink text-uppercase mb-1">{{ top.category }}</div>
+          <h2 class="h3 fw-semibold mb-2">{{ top.role_name }}</h2>
+          <div class="d-flex flex-wrap gap-4 small text-secondary-ink mt-3">
+            <span>Skill overlap <strong class="tabular-nums" style="color: var(--sr-ink);">{{ top.skill_overlap_percentage }}%</strong></span>
+            <span>TF-IDF similarity <strong class="tabular-nums" style="color: var(--sr-ink);">{{ top.tfidf_similarity_percentage }}%</strong></span>
+          </div>
+        </div>
+
+        <div class="col-lg-5 text-lg-end">
+          <div class="tabular-nums fw-semibold mb-1" style="font-size: 2.35rem; letter-spacing: -0.04em; line-height: 1; color: var(--sr-accent);">
+            {{ top.match_percentage }}<span class="fs-5 text-muted-ink fw-normal">%</span>
+          </div>
+          <div class="font-mono-label text-muted-ink mb-3">COMPOSITE MATCH SCORE</div>
+          <div class="sr-progress-track sr-progress-track-lg mb-3">
+            <div class="sr-progress-fill {{ top_band }}" data-bar-width="{{ top.match_percentage }}"></div>
+          </div>
+          <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+            <a class="sr-btn sr-btn-secondary sr-btn-sm" href="{{ url_for('main.skill_gap', scan_id=scan.id, role_identifier=top.role_id) }}">
+              Skill Gap Analysis
+            </a>
+            <a class="sr-btn sr-btn-primary sr-btn-sm" href="{{ url_for('main.roadmap', scan_id=scan.id, role_identifier=top.role_id) }}">
+              Learning Roadmap <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-2 pt-3" style="border-top: 1px solid var(--sr-border);">
+        <div class="col-md-6">
+          <div class="font-mono-label text-muted-ink text-uppercase mb-2">Matched skills ({{ top.matched_skills|length }})</div>
+          {% if top.matched_skills %}
+            <ul class="sr-skill-inline-list">
+              {% for s in top.matched_skills %}
+                <li class="sr-tag sr-tag-positive">{{ s }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <span class="small text-muted-ink">No direct mandatory skill overlap detected.</span>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <div class="font-mono-label text-muted-ink text-uppercase mb-2">Missing mandatory skills ({{ top.missing_skills|length }})</div>
+          {% if top.missing_skills %}
+            <ul class="sr-skill-inline-list">
+              {% for s in top.missing_skills %}
+                <li class="sr-tag sr-tag-danger">{{ s }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <span class="sr-tag sr-tag-positive">All mandatory skills covered</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Remaining Ranked Job Profiles (Clean Hairline Comparison List) -->
+  {% if recommendations|length > 1 %}
+  <section class="mt-5" aria-label="Additional matched job profiles">
+    <div class="d-flex align-items-baseline justify-content-between pb-3" style="border-bottom: 1px solid var(--sr-border);">
+      <div>
+        <div class="eyebrow mb-1">Ranked Alternatives</div>
+        <h2 class="h4 fw-semibold mb-0">Other matching profiles</h2>
+      </div>
+      <span class="font-mono-label text-muted-ink">{{ recommendations|length }} roles evaluated</span>
+    </div>
+
+    <div>
+      {% for r in recommendations[1:] %}
+        {% set r_band = 'positive' if r.match_percentage >= 75 else ('warning' if r.match_percentage >= 50 else 'danger') %}
+        <article class="sr-role-entry">
+          <div class="row g-3 align-items-start">
+            <div class="col-lg-4">
+              <div class="d-flex align-items-baseline gap-3">
+                <span class="font-mono-label text-muted-ink">#{{ r.rank }}</span>
                 <div>
-                    <a href="{{ url_for('main.dashboard', scan_id=scan.id) }}"
-                        class="text-decoration-none small text-muted mb-2 d-inline-block">
-                        <i class="bi bi-arrow-left"></i> Back to Resume Dashboard
-                    </a>
-                    <h2 class="fw-bold text-dark mb-1">Top Job Role Recommendations</h2>
-                    <p class="text-secondary small mb-0">
-                        Based on Hybrid Evaluation: <strong>Direct Skill Overlap (65%)</strong> + <strong>TF-IDF Cosine
-                            Similarity (35%)</strong> + <strong>Supervised Machine Learning</strong>.
-                    </p>
+                  <h3 class="h5 fw-semibold mb-1">{{ r.role_name }}</h3>
+                  <div class="small text-muted-ink">{{ r.category }}</div>
                 </div>
+              </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Machine Learning Classifier Model Card -->
-    <div class="col-12">
-        <div class="card border-0 shadow-sm rounded-4 p-4 text-white"
-            style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
-            <div class="row align-items-center">
-                <div class="col-lg-6 mb-3 mb-lg-0">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="p-3 bg-white text-primary rounded-circle shadow-sm">
-                            <i class="bi bi-cpu-fill fs-2"></i>
-                        </div>
-                        <div>
-                            <small class="text-light opacity-75 fw-semibold">SUPERVISED ML CLASSIFIER
-                                RECOMMENDATION</small>
-                            <h3 class="fw-bold mb-0 text-white" id="ml-predicted-role">{{ ml_data.predicted_role }}</h3>
-                            <span class="badge bg-white text-primary fw-bold mt-1">Algorithm: {{ ml_data.model_used
-                                }}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <h6 class="small text-light fw-bold mb-2">Multi-Class Probability Distribution:</h6>
-                    {% for p in ml_data.top_predictions[:3] %}
-                    <div class="mb-2">
-                        <div class="d-flex justify-content-between small text-light mb-1">
-                            <span>{{ p.role_name }}</span>
-                            <span class="fw-bold">{{ p.confidence_percentage }}%</span>
-                        </div>
-                        <div class="progress bg-white bg-opacity-25" style="height: 6px;">
-                            <div class="progress-bar bg-white" style="width: {{ p.confidence_percentage }}%"></div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
+            <div class="col-lg-4">
+              <div class="d-flex justify-content-between align-items-baseline small mb-1">
+                <span class="text-secondary-ink">Match suitability</span>
+                <span class="tabular-nums fw-semibold">{{ r.match_percentage }}%</span>
+              </div>
+              <div class="sr-progress-track mb-2">
+                <div class="sr-progress-fill {{ r_band }}" data-bar-width="{{ r.match_percentage }}"></div>
+              </div>
+              <div class="d-flex gap-3 font-mono-label text-muted-ink">
+                <span>Skills {{ r.skill_overlap_percentage }}%</span>
+                <span>TF-IDF {{ r.tfidf_similarity_percentage }}%</span>
+              </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Top 5 Recommended Job Roles -->
-    <div class="col-12">
-        <h4 class="fw-bold text-dark mb-3"><i class="bi bi-trophy-fill text-warning me-2"></i> Top 5 Matched Job
-            Profiles</h4>
-
-        <div class="row g-4">
-            {% for r in recommendations %}
-            <div class="col-12">
-                <div class="card border-0 shadow-sm bg-white p-4 rounded-4 card-hover">
-                    <div class="row align-items-center g-3">
-                        <!-- Rank & Title -->
-                        <div class="col-lg-4">
-                            <div class="d-flex align-items-start gap-3">
-                                <div class="badge bg-primary fs-5 px-3 py-2 rounded-3 shadow-sm"
-                                    id="role-rank-{{ r.role_id }}">
-                                    #{{ r.rank }}
-                                </div>
-                                <div>
-                                    <h4 class="fw-bold text-dark mb-1" id="role-name-{{ r.role_id }}">{{ r.role_name }}
-                                    </h4>
-                                    <span
-                                        class="badge bg-secondary-subtle text-secondary border px-2 py-1 rounded-pill small">
-                                        {{ r.category }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Match Metrics -->
-                        <div class="col-lg-4">
-                            <div class="d-flex justify-content-between align-items-baseline mb-1">
-                                <span class="small fw-bold text-secondary">Match Suitability</span>
-                                <span class="fw-bold text-primary fs-5" id="match-pct-{{ r.role_id }}">{{
-                                    r.match_percentage }}%</span>
-                            </div>
-                            <div class="progress mb-2" style="height: 10px;">
-                                <div class="progress-bar bg-primary" role="progressbar"
-                                    style="width: {{ r.match_percentage }}%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between small text-muted">
-                                <span>Skill Overlap: <strong>{{ r.skill_overlap_percentage }}%</strong></span>
-                                <span>TF-IDF Sim: <strong>{{ r.tfidf_similarity_percentage }}%</strong></span>
-                            </div>
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="col-lg-4 text-lg-end">
-                            <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                                <a href="{{ url_for('main.skill_gap', scan_id=scan.id, role_identifier=r.role_id) }}"
-                                    class="btn btn-outline-primary btn-sm px-3 fw-semibold"
-                                    id="btn-gap-{{ r.role_id }}">
-                                    <i class="bi bi-pie-chart-fill me-1"></i> Skill Gap
-                                </a>
-                                <a href="{{ url_for('main.roadmap', scan_id=scan.id, role_identifier=r.role_id) }}"
-                                    class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm"
-                                    id="btn-roadmap-{{ r.role_id }}">
-                                    <i class="bi bi-signpost-2-fill me-1"></i> Learning Roadmap
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Skills Breakdown Sub-section -->
-                        <div class="col-12 pt-2 border-top">
-                            <div class="row g-2">
-                                <div class="col-md-6">
-                                    <small class="text-success fw-bold d-block mb-1">
-                                        <i class="bi bi-check-circle-fill me-1"></i> Matched Skills ({{
-                                        r.matched_skills|length }})
-                                    </small>
-                                    <div>
-                                        {% for s in r.matched_skills %}
-                                        <span class="badge-skill">{{ s }}</span>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <small class="text-danger fw-bold d-block mb-1">
-                                        <i class="bi bi-x-circle-fill me-1"></i> Missing Mandatory Skills ({{
-                                        r.missing_skills|length }})
-                                    </small>
-                                    <div>
-                                        {% if r.missing_skills %}
-                                        {% for s in r.missing_skills %}
-                                        <span class="badge-missing">{{ s }}</span>
-                                        {% endfor %}
-                                        {% else %}
-                                        <span
-                                            class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 small fw-bold">100%
-                                            Mandatory Skills Met!</span>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
+            <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+              <a class="sr-btn sr-btn-secondary sr-btn-sm" href="{{ url_for('main.skill_gap', scan_id=scan.id, role_identifier=r.role_id) }}">
+                Skill Gap
+              </a>
+              <a class="sr-btn sr-btn-ghost sr-btn-sm" href="{{ url_for('main.roadmap', scan_id=scan.id, role_identifier=r.role_id) }}">
+                Roadmap <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
             </div>
-            {% endfor %}
-        </div>
+          </div>
+
+          <div class="row g-3 mt-2 pt-2">
+            <div class="col-md-6">
+              <span class="font-mono-label text-muted-ink me-2">MATCHED:</span>
+              {% if r.matched_skills %}
+                <span class="small text-secondary-ink">{{ r.matched_skills|join(', ') }}</span>
+              {% else %}
+                <span class="small text-muted-ink">None</span>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <span class="font-mono-label text-muted-ink me-2">MISSING:</span>
+              {% if r.missing_skills %}
+                <span class="small" style="color: var(--sr-danger);">{{ r.missing_skills|join(', ') }}</span>
+              {% else %}
+                <span class="small" style="color: var(--sr-positive);">All mandatory skills covered</span>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
     </div>
-</div>
+  </section>
+  {% endif %}
+{% else %}
+  <div class="sr-surface p-5 text-center my-5">
+    <h2 class="h5 fw-semibold mb-2">No recommendations available</h2>
+    <p class="small text-secondary-ink mb-3">Upload a resume to generate role recommendations and match scores.</p>
+    <a class="sr-btn sr-btn-primary sr-btn-sm" href="{{ url_for('main.upload') }}">Analyze Resume</a>
+  </div>
+{% endif %}
 {% endblock %}
